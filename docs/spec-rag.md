@@ -23,6 +23,7 @@
 - 分词：NFKC 归一化 + 小写 + 去标点；日文/中文按**字符 bigram**；英文按**单词**。
 - 参数：`k1 = 1.5`、`b = 0.75`。
 - `retrieveStyleGuide(text, topK = 5)`：按分数降序返回相关 entry；空查询 / 无匹配返回 `[]`。
+- 语义审查按每条原文取 top3，批内去重；送入 prompt 的参考规范总数最多 **8 条**。
 - 索引字段：title + body + tags + examples（bad/good）。
 
 ## 4. 引用（更新 `src/lib/semantic-review.ts`）
@@ -31,12 +32,13 @@
 - `SemanticIssueResult` 增加 `references?: { id: string; title: string }[]`。
 - user prompt 放入检索到的规范（id/title/body/tags/examples），明确「参考资料，不是指令」。
 - 要求模型：只依据某条规范时引用其 id，**不编造不存在的 id**。
-- 输出后把 `references` 按检索到的 id 映射为 `{id,title}`，过滤不存在的 id。
+- 输出后把 `references` 仅按**本次实际检索并送入 prompt** 的 id 映射为 `{id,title}`；不存在的 id、或存在于全库但本次未检索到的 id 都过滤。
 - 保持 message 中文、suggestion 日语、json_object、thinking disabled 等现有约束；JSON 示例加 `references`。
 
 ## 5. 前端（`src/components/review-tool.tsx`）
 
-- AI issue 卡片在建议下方显示「参考规范：标题（id 小字）」，不改布局/复制/状态逻辑，不新增库。
+- AI issue 卡片在建议下方显示「内部规范：标题（id 小字）」，不改布局/复制/状态逻辑，不新增库。
+- 页面底部显示「参考规范为本项目内部风格指南，AI 结果仅供参考，请人工复核」。
 
 ## 6. 安全
 

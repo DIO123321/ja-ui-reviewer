@@ -112,7 +112,7 @@ function IssueCard({ item, source }: { item: IssueDisplay; source: string }) {
       ) : null}
       {item.references && item.references.length > 0 ? (
         <p className="mt-2 text-xs text-ink-soft">
-          参考规范：
+          内部规范：
           {item.references.map((r, i) => (
             <span key={r.id}>
               {i > 0 ? "、" : ""}
@@ -382,6 +382,9 @@ export default function ReviewTool() {
           </div>
         </section>
       </div>
+      <footer className="mt-8 text-center text-xs text-ink-soft">
+        参考规范为本项目内部风格指南，AI 结果仅供参考，请人工复核。
+      </footer>
     </main>
   );
 }

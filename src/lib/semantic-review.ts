@@ -96,7 +96,11 @@ const SYSTEM_PROMPT = `你是日语 UI 文案审校专家。你只负责发现�
 
 没有发现问题时输出 {"issues":[]}。`;
 
-export function buildSemanticReviewPrompt(messages: UIMessage[]): { system: string; user: string } {
+export function buildSemanticReviewPrompt(messages: UIMessage[]): {
+  system: string;
+  user: string;
+  retrievedIds: string[];
+} {
   const retrieved = retrieveForMessages(messages);
   const user =
     '待审数据（JSON 数组，每个元素含 index / id / text）：\n' +
@@ -112,18 +116,21 @@ export function buildSemanticReviewPrompt(messages: UIMessage[]): { system: stri
         examples: e.examples,
       })),
     );
-  return { system: SYSTEM_PROMPT, user };
+  return { system: SYSTEM_PROMPT, user, retrievedIds: retrieved.map((e) => e.id) };
 }
+
+/** 每条原文检索 top3，去重，并限制送入 prompt 的总条数。 */
+const MAX_RETRIEVED_ENTRIES = 8;
 
 function retrieveForMessages(messages: UIMessage[]): StyleGuideEntry[] {
   const seen = new Set<string>();
   const result: StyleGuideEntry[] = [];
   for (const m of messages) {
     for (const e of retrieveStyleGuide(m.source, 3)) {
-      if (!seen.has(e.id)) {
-        seen.add(e.id);
-        result.push(e);
-      }
+      if (seen.has(e.id)) continue;
+      seen.add(e.id);
+      result.push(e);
+      if (result.length >= MAX_RETRIEVED_ENTRIES) return result;
     }
   }
   return result;
@@ -192,17 +199,25 @@ async function callDeepSeek(apiKey: string, body: Record<string, unknown>): Prom
   return data?.choices?.[0]?.message?.content ?? '';
 }
 
-function mapReferences(refs: string[] | undefined): StyleGuideReference[] | undefined {
+function mapReferences(
+  refs: string[] | undefined,
+  allowedIds: ReadonlySet<string>,
+): StyleGuideReference[] | undefined {
   if (!refs || refs.length === 0) return undefined;
   const mapped: StyleGuideReference[] = [];
   for (const id of refs) {
+    if (!allowedIds.has(id)) continue;
     const e = getStyleGuideEntry(id);
     if (e) mapped.push({ id, title: e.title });
   }
   return mapped.length > 0 ? mapped : undefined;
 }
 
-function postProcess(parsed: SemanticIssue[], messages: UIMessage[]): SemanticIssueResult[] {
+function postProcess(
+  parsed: SemanticIssue[],
+  messages: UIMessage[],
+  allowedReferenceIds: ReadonlySet<string>,
+): SemanticIssueResult[] {
   return parsed
     .filter((it) => it.index >= 0 && it.index < messages.length)
     .map((it) => ({
@@ -212,7 +227,7 @@ function postProcess(parsed: SemanticIssue[], messages: UIMessage[]): SemanticIs
       message: it.message,
       suggestion: it.suggestion,
       confidence: it.confidence,
-      references: mapReferences(it.references),
+      references: mapReferences(it.references, allowedReferenceIds),
       messageId: messages[it.index]?.id,
     }))
     .slice(0, 10);
@@ -224,7 +239,8 @@ export async function reviewWithDeepSeek(messages: UIMessage[]): Promise<Semanti
     throw new SemanticReviewError('missing_api_key', '缺少 DEEPSEEK_API_KEY');
   }
   const model = process.env.DEEPSEEK_MODEL ?? DEFAULT_MODEL;
-  const { system, user } = buildSemanticReviewPrompt(messages);
+  const { system, user, retrievedIds } = buildSemanticReviewPrompt(messages);
+  const allowedReferenceIds = new Set(retrievedIds);
 
   const body: Record<string, unknown> = {
     model,
@@ -241,7 +257,7 @@ export async function reviewWithDeepSeek(messages: UIMessage[]): Promise<Semanti
 
   const attempt = async () => {
     const content = await callDeepSeek(apiKey, body);
-    return postProcess(parseSemanticReview(content), messages);
+    return postProcess(parseSemanticReview(content), messages, allowedReferenceIds);
   };
 
   try {

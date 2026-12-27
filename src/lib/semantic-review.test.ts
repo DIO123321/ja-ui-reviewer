@@ -175,4 +175,22 @@ describe('reviewWithDeepSeek', () => {
     const issues = await reviewWithDeepSeek([{ source: '保存' }]);
     expect(issues[0].references).toBeUndefined();
   });
+
+  it('本次未检索到的既有 id 也被过滤', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockFetchResponse(JSON.stringify({ issues: [okIssue({ index: 0, references: ['rule-ellipsis'] })] })),
+    );
+    const issues = await reviewWithDeepSeek([{ source: '保存' }]);
+    expect(issues[0].references).toBeUndefined();
+  });
+
+  it('检索总条数上限为 8', () => {
+    const messages = [
+      '保存', '削除', '設定', '検索', '通知', 'アカウント', 'パスワード', 'ダウンロード',
+      'アップロード', 'キャンセル', '確認', '完了', 'エラー', '再試行', '編集', '追加',
+      '送信', '閉じる', '戻る', 'ログイン',
+    ].map((source) => ({ source }));
+    const { retrievedIds } = buildSemanticReviewPrompt(messages);
+    expect(retrievedIds.length).toBeLessThanOrEqual(8);
+  });
 });
