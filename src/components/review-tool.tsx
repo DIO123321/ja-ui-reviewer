@@ -20,6 +20,7 @@ interface IssueDisplay {
   message: string;
   suggestion?: string;
   confidence?: number;
+  references?: { id: string; title: string }[];
 }
 
 const EXAMPLE = [
@@ -108,6 +109,17 @@ function IssueCard({ item, source }: { item: IssueDisplay; source: string }) {
             {copied ? "已复制" : "复制"}
           </button>
         </div>
+      ) : null}
+      {item.references && item.references.length > 0 ? (
+        <p className="mt-2 text-xs text-ink-soft">
+          参考规范：
+          {item.references.map((r, i) => (
+            <span key={r.id}>
+              {i > 0 ? "、" : ""}
+              {r.title} <span className="font-mono text-ink-soft/70">({r.id})</span>
+            </span>
+          ))}
+        </p>
       ) : null}
       {typeof item.confidence === "number" ? (
         <p className="mt-2 text-xs text-ink-soft">置信度 {Math.round(item.confidence * 100)}%</p>
@@ -221,6 +233,7 @@ export default function ReviewTool() {
     message: it.message,
     suggestion: it.suggestion,
     confidence: it.confidence,
+    references: it.references,
   }));
 
   const noIssues = result !== null && result.ruleIssues.length === 0 && result.aiIssues.length === 0;

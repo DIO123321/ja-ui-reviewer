@@ -33,8 +33,9 @@
 | message | string | 简体中文说明（必须简体中文，禁止日语） |
 | suggestion? | string | 日文建议改法（只有此字段用日语） |
 | confidence? | number | 0–1 可信度 |
+| references? | string[] | 依据的参考规范 id（仅风格指南中真实存在的 id） |
 
-输出时：把输入 `message.id` 映射到 `messageId`；过滤越界 `index`；最多保留 10 条。
+输出时：把输入 `message.id` 映射到 `messageId`；把 `references` 按 id 映射为 `{id,title}`（过滤不存在的 id）；过滤越界 `index`；最多保留 10 条。
 
 ## 4. API Contract
 

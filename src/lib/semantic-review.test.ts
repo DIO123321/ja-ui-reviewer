@@ -54,6 +54,12 @@ describe('buildSemanticReviewPrompt', () => {
     expect(system).toContain('只有 suggestion 使用日语');
     expect(system).toContain('禁止用日语写 message');
   });
+
+  it('user prompt 含检索到的参考规范', () => {
+    const { user } = buildSemanticReviewPrompt([{ source: '保存' }]);
+    expect(user).toContain('"term-save"');
+    expect(user).toContain('参考');
+  });
 });
 
 describe('parseSemanticReview', () => {
@@ -152,5 +158,21 @@ describe('reviewWithDeepSeek', () => {
     await reviewWithDeepSeek([{ source: 'a' }]);
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect(JSON.parse(init.body as string).model).toBe('deepseek-chat');
+  });
+
+  it('references 映射为 {id,title}', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockFetchResponse(JSON.stringify({ issues: [okIssue({ index: 0, references: ['term-save'] })] })),
+    );
+    const issues = await reviewWithDeepSeek([{ source: '保存' }]);
+    expect(issues[0].references).toEqual([{ id: 'term-save', title: '保存' }]);
+  });
+
+  it('未知 references id 被过滤', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockFetchResponse(JSON.stringify({ issues: [okIssue({ index: 0, references: ['no-such-id'] })] })),
+    );
+    const issues = await reviewWithDeepSeek([{ source: '保存' }]);
+    expect(issues[0].references).toBeUndefined();
   });
 });
