@@ -390,8 +390,8 @@ export const styleGuide: StyleGuideEntry[] = [
   {
     id: 'term-add',
     kind: 'term',
-    title: '追加',
-    body: '新しく加える操作は「追加」を使います。',
+    title: '追加 / 作成',
+    body: '既存の一覧に項目を加える操作は「追加」、新規のアカウントやファイルを作る操作は「作成」を使います。',
     tags: ['追加', '新規', '作成'],
   },
   {

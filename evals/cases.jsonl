@@ -1,0 +1,30 @@
+{"id":"P01","source":"設定を保存します.変更はできません。","expectedRules":["punctuation"],"expectedAi":[],"note":"ASCII 句点误用"}
+{"id":"P02","source":"これは必須です。でも、任意だ。","expectedRules":["tone"],"expectedAi":[],"note":"同一文案混用丁寧体与常体"}
+{"id":"P03","source":"こんにちは{name","expectedRules":["placeholder"],"expectedAi":[],"note":"占位符缺少闭合"}
+{"id":"P04","source":"{name}さん、{name}さん","expectedRules":["placeholder"],"expectedAi":[],"note":"占位符重复"}
+{"id":"P05","source":"保存してください","maxLength":5,"expectedRules":["length"],"expectedAi":[],"note":"长度超限"}
+{"id":"P06","source":"はい,どうぞ","expectedRules":["punctuation"],"expectedAi":[],"note":"ASCII 逗号误用"}
+{"id":"P07","source":"これは。。間違い","expectedRules":["punctuation"],"expectedAi":[],"note":"重复句读点"}
+{"id":"P08","source":" ログイン","expectedRules":["punctuation"],"expectedAi":[],"note":"开头多余空格"}
+{"id":"P09","source":"ご覧になられますか","expectedRules":[],"expectedAi":["keigo"],"note":"二重敬语"}
+{"id":"P10","source":"あなたのパスワードを入力してください","expectedRules":[],"expectedAi":["naturalness"],"note":"直译腔"}
+{"id":"P11","source":"ログイン画面でサインインしてください。","expectedRules":[],"expectedAi":["terminology"],"note":"术语不一致"}
+{"id":"P12","source":"エラーが発生しました。","expectedRules":[],"expectedAi":["clarity"],"note":"错误信息过于笼统"}
+{"id":"P13","source":"ご確認のほど、よろしくお願いいたします。","expectedRules":[],"expectedAi":["keigo"],"note":"过度敬语"}
+{"id":"P14","source":"許可しないわけではありません。","expectedRules":[],"expectedAi":["clarity"],"note":"双重否定"}
+{"id":"P15","source":"お客様が送信いたします。","expectedRules":[],"expectedAi":["keigo"],"note":"谦让语误用"}
+{"id":"C01","source":"保存しました。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C02","source":"設定を保存します。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C03","source":"パスワードを入力してください。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C04","source":"メールアドレスが確認できませんでした。入力内容をご確認ください。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C05","source":"通知をオンにしました。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C06","source":"検索結果がありません。検索条件を変えてお試しください。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C07","source":"この操作は取り消せません。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C08","source":"この項目を削除しますか？この操作は取り消せません。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C09","source":"アカウントを作成します。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C10","source":"ログインに失敗しました。パスワードをご確認ください。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C11","source":"読み込み中です。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C12","source":"変更内容を保存しますか？","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C13","source":"お気に入りに追加しました。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C14","source":"プロフィール写真を撮影するためにカメラを使用します。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
+{"id":"C15","source":"アップデートが完了しました。","expectedRules":[],"expectedAi":[],"note":"干净样例"}
