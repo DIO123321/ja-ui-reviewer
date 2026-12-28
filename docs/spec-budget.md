@@ -36,7 +36,8 @@
 ## 存储
 
 - 生产：Netlify Blobs，store `ja-ui-reviewer-budget`，key `daily/YYYY-MM-DD`。
-  - 使用 Netlify 运行时自动注入的 Blobs 上下文，默认一致性；
+  - 使用 Netlify 运行时自动注入的 Blobs 上下文，`strong` 一致性（确保预算读取/写入立即可见）；
+  - `@netlify/blobs` 固定为 `11.0.3`：11.1.x 的 `getWithMetadata` 在缺失 key 上会永不 settle；
   - 写入用 ETag CAS（`onlyIfMatch` / `onlyIfNew`），冲突最多重试 5 次。
 - 本地/测试：进程内 `Map`；`resetDailyAiBudgetMemoryForTests()` 清理。
 

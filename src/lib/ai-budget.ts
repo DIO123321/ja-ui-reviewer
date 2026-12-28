@@ -51,7 +51,7 @@ function blobsContextAvailable(): boolean {
 
 function blobStore(): Store | null {
   if (!blobsContextAvailable()) return null;
-  return getStore({ name: BUDGET_STORE_NAME });
+  return getStore({ name: BUDGET_STORE_NAME, consistency: 'strong' });
 }
 
 function stateKey(date: string): string {
@@ -137,7 +137,7 @@ export async function getDailyAiBudget(): Promise<DailyAiBudgetStatus> {
 
   // 不用 getWithMetadata: @netlify/blobs 11.x 在 key 不存在时可能永不 settle。
   const data = await withBlobTimeout(
-    store.get(stateKey(date), { type: 'json' }),
+    store.get(stateKey(date), { type: 'json', consistency: 'strong' }),
     '读取 AI 预算',
   );
   return toStatus(normalizeState(data, date), 'netlify');
@@ -157,7 +157,7 @@ async function mutateState(
   const key = stateKey(date);
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
     const existing = await withBlobTimeout(
-      store.get(key, { type: 'json' }),
+      store.get(key, { type: 'json', consistency: 'strong' }),
       '读取 AI 预算',
     );
     if (existing === null) {
@@ -171,7 +171,7 @@ async function mutateState(
     }
 
     const entry = await withBlobTimeout(
-      store.getWithMetadata(key, { type: 'json' }),
+      store.getWithMetadata(key, { type: 'json', consistency: 'strong' }),
       '读取 AI 预算版本',
     );
     if (!entry) continue;
