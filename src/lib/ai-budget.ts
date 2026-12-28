@@ -11,6 +11,7 @@ export const AI_BUDGET_FALLBACK_CALL_CNY = 0.02;
 const BUDGET_STORE_NAME = 'ja-ui-reviewer-budget';
 const STATE_PREFIX = 'daily/';
 const MAX_WRITE_ATTEMPTS = 5;
+const BLOB_TIMEOUT_MS = 3_000;
 
 // DeepSeek 2026-12 价格（元 / 百万 tokens，高峰时段）：
 // deepseek-flash: 输入 2，输出 8；deepseek-v4-pro: 输入 9，输出 27。
@@ -55,6 +56,16 @@ function blobStore(): Store | null {
 
 function stateKey(date: string): string {
   return `${STATE_PREFIX}${date}`;
+}
+
+function withBlobTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label}超时`)), BLOB_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 function emptyState(date: string): DailyAiBudgetState {
@@ -124,11 +135,12 @@ export async function getDailyAiBudget(): Promise<DailyAiBudgetStatus> {
     return toStatus(memoryStore().get(date) ?? emptyState(date), 'memory');
   }
 
-  const entry = await store.getWithMetadata(stateKey(date), {
-    type: 'json',
-    consistency: 'strong',
-  });
-  return toStatus(normalizeState(entry?.data, date), 'netlify');
+  // 不用 getWithMetadata: @netlify/blobs 11.x 在 key 不存在时可能永不 settle。
+  const data = await withBlobTimeout(
+    store.get(stateKey(date), { type: 'json', consistency: 'strong' }),
+    '读取 AI 预算',
+  );
+  return toStatus(normalizeState(data, date), 'netlify');
 }
 
 async function mutateState(
@@ -144,14 +156,33 @@ async function mutateState(
 
   const key = stateKey(date);
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
-    const entry = await store.getWithMetadata(key, { type: 'json', consistency: 'strong' });
-    const current = normalizeState(entry?.data, date);
+    const existing = await withBlobTimeout(
+      store.get(key, { type: 'json', consistency: 'strong' }),
+      '读取 AI 预算',
+    );
+    if (existing === null) {
+      const next = update(emptyState(date));
+      const result = await withBlobTimeout(
+        store.setJSON(key, next, { onlyIfNew: true }),
+        '写入 AI 预算',
+      );
+      if (result.modified) return next;
+      continue;
+    }
+
+    const entry = await withBlobTimeout(
+      store.getWithMetadata(key, { type: 'json', consistency: 'strong' }),
+      '读取 AI 预算版本',
+    );
+    if (!entry) continue;
+    const current = normalizeState(entry.data, date);
     const next = update(current);
-    const result = entry?.etag
-      ? await store.setJSON(key, next, { onlyIfMatch: entry.etag })
-      : entry
-        ? await store.setJSON(key, next)
-        : await store.setJSON(key, next, { onlyIfNew: true });
+    const result = entry.etag
+      ? await withBlobTimeout(
+          store.setJSON(key, next, { onlyIfMatch: entry.etag }),
+          '写入 AI 预算',
+        )
+      : await withBlobTimeout(store.setJSON(key, next), '写入 AI 预算');
     if (result.modified) return next;
   }
   throw new Error('AI 预算记录并发冲突，请稍后重试');

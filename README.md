@@ -107,7 +107,7 @@ npm run dev
 开发命令：
 
 ```bash
-npm test         # Vitest，69 个用例
+npm test         # Vitest，72 个用例
 npm run lint
 npm run build
 npm run eval     # 30 条评测，会真实调用 DeepSeek

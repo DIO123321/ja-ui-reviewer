@@ -67,6 +67,7 @@
 
 ## 已知限制
 
+- **Blobs 首次读取的坑**：`@netlify/blobs` 11.x 的 `getWithMetadata` 在 key 不存在时可能永不 settle。当天第一次审查正好是缺失 key，因此读取预算改用 `get`，确认 key 存在后才用 `getWithMetadata` 拿 ETag 做 CAS；Blob 操作还加了 3 秒超时，超时后跳过 AI（返回规则结果）。
 - 这是按已记录 token 与高峰价估算的**近似硬上限**；极度并发、跨实例竞态或 Blobs 异常时可能有一单次调用量级的偏差。
 - 只限制 DeepSeek 模型 token 费用，不包含 Netlify、Blobs 等其他平台成本。
 - 仅做全站每日总额，没有按 IP / 用户的细分额度。
