@@ -53,7 +53,7 @@ flowchart LR
 - **结构化输出**：模型输出经 Zod 校验；非法 JSON / 空内容最多重试一次；
 - **RAG 引用边界**：references 只接受本次实际检索并送入 prompt 的 id；
 - **安全**：`DEEPSEEK_API_KEY` 只在服务端读取，不打印、不提交、不下发；
-- **成本保护**：每日 AI 预算 ¥1，按上海日期切分，Netlify Blobs 强一致存储并用 CAS 更新；本地无 Blobs 上下文时退回进程内状态；
+- **成本保护**：每日 AI 预算 ¥1，按上海日期切分，Netlify Blobs 存储并用 CAS 更新；本地无 Blobs 上下文时退回进程内状态；
 - **可测试**：模型调用通过注入的 `fetch` mock 测试，不访问真实网络。
 
 ## 评测

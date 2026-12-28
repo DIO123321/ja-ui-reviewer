@@ -36,7 +36,11 @@ export async function POST(request: Request) {
       aiStatus = 'unavailable';
       aiMessage = '今日 AI 预算已用完（¥1 上限），已跳过语义审查';
     }
-  } catch {
+  } catch (error) {
+    console.error(
+      '[review] budget unavailable:',
+      error instanceof Error ? error.message : error,
+    );
     canCallAi = false;
     aiStatus = 'unavailable';
     aiMessage = 'AI 预算状态暂时不可用，已跳过语义审查';

@@ -1,5 +1,5 @@
 // 每日 AI 预算保护。
-// 生产环境用 Netlify Blobs（强一致、按上海日期分 key）持久化；本地测试/开发没有 Blobs 上下文时用进程内 Map。
+// 生产环境用 Netlify Blobs（按上海日期分 key）持久化；本地测试/开发没有 Blobs 上下文时用进程内 Map。
 // 费用按 DeepSeek 高峰价保守估算（不使用缓存折扣），宁可少花，不要超支。
 import { getStore, type Store } from '@netlify/blobs';
 import type { TokenUsage } from './semantic-review';
@@ -51,7 +51,7 @@ function blobsContextAvailable(): boolean {
 
 function blobStore(): Store | null {
   if (!blobsContextAvailable()) return null;
-  return getStore({ name: BUDGET_STORE_NAME, consistency: 'strong' });
+  return getStore({ name: BUDGET_STORE_NAME });
 }
 
 function stateKey(date: string): string {
@@ -137,7 +137,7 @@ export async function getDailyAiBudget(): Promise<DailyAiBudgetStatus> {
 
   // 不用 getWithMetadata: @netlify/blobs 11.x 在 key 不存在时可能永不 settle。
   const data = await withBlobTimeout(
-    store.get(stateKey(date), { type: 'json', consistency: 'strong' }),
+    store.get(stateKey(date), { type: 'json' }),
     '读取 AI 预算',
   );
   return toStatus(normalizeState(data, date), 'netlify');
@@ -157,7 +157,7 @@ async function mutateState(
   const key = stateKey(date);
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
     const existing = await withBlobTimeout(
-      store.get(key, { type: 'json', consistency: 'strong' }),
+      store.get(key, { type: 'json' }),
       '读取 AI 预算',
     );
     if (existing === null) {
@@ -171,7 +171,7 @@ async function mutateState(
     }
 
     const entry = await withBlobTimeout(
-      store.getWithMetadata(key, { type: 'json', consistency: 'strong' }),
+      store.getWithMetadata(key, { type: 'json' }),
       '读取 AI 预算版本',
     );
     if (!entry) continue;
