@@ -6,7 +6,7 @@
 
 ![审查结果界面](docs/screenshot-result.png)
 
-> 状态：可本地运行；评测与测试均已通过。部署地址待补充。
+> 在线演示：<https://ja-ui-reviewer.netlify.app> · 仓库：<https://github.com/DIO123321/ja-ui-reviewer> · 评测与测试均已通过。
 
 ## 这个项目解决什么问题
 
