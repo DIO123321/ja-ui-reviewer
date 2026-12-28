@@ -28,6 +28,7 @@
 - AI 语义审查：敬语、自然度、歧义、术语、语气；
 - 风格指南引用：每条 AI 问题展示「内部规范：标题（id）」；
 - 可读降级：AI 缺 Key 或调用失败时仍返回规则结果；
+- AI 每日预算 ¥1：按真实 token 用量和高峰价保守估算，Netlify Blobs 持久化；用尽后跳过 AI 并保留规则结果；
 - 一键复制建议改写，查看 AI 置信度；
 - 交互与无障碍：加载态、错误态、aria-live、日文 lang 标记。
 
@@ -41,6 +42,8 @@ flowchart LR
   S --> BM["BM25 检索"]
   BM --> SG[("内部风格指南 30 规则 + 20 术语")]
   S --> DS["DeepSeek API / JSON mode / thinking disabled"]
+  API --> B["每日预算保护 ¥1"]
+  B --> NB[("Netlify Blobs")]
   API --> U
 ```
 
@@ -50,6 +53,7 @@ flowchart LR
 - **结构化输出**：模型输出经 Zod 校验；非法 JSON / 空内容最多重试一次；
 - **RAG 引用边界**：references 只接受本次实际检索并送入 prompt 的 id；
 - **安全**：`DEEPSEEK_API_KEY` 只在服务端读取，不打印、不提交、不下发；
+- **成本保护**：每日 AI 预算 ¥1，按上海日期切分，Netlify Blobs 强一致存储并用 CAS 更新；本地无 Blobs 上下文时退回进程内状态；
 - **可测试**：模型调用通过注入的 `fetch` mock 测试，不访问真实网络。
 
 ## 评测
@@ -103,7 +107,7 @@ npm run dev
 开发命令：
 
 ```bash
-npm test         # Vitest，61 个用例
+npm test         # Vitest，69 个用例
 npm run lint
 npm run build
 npm run eval     # 30 条评测，会真实调用 DeepSeek
@@ -134,6 +138,7 @@ src/
     semantic-review.ts     # M2/M3 语义审查
     retrieval.ts           # BM25 检索
     style-guide.ts         # 30 规则 + 20 术语
+    ai-budget.ts           # 每日 AI 预算（Blobs + 本地 fallback）
 evals/
   cases.jsonl              # 30 条评测集
   run-eval.ts              # 评测脚本
@@ -143,6 +148,7 @@ docs/
   spec-m2.md               # M2 规格
   spec-ui.md               # UI 规格
   spec-rag.md              # RAG 规格
+  spec-budget.md           # 每日预算规格
   ai-workflow.md           # AI 协作记录
 ```
 
@@ -154,6 +160,7 @@ docs/
 - **评测规模小**：30 条样例、单次运行，结论只代表当前样本；需要扩大语料与多轮平均。
 - **未做**：登录、数据库、历史记录、文件导入、流式输出、多用户权限；当前是单机单用户分析工具。
 - **依赖外部模型**：DeepSeek 不可用时返回规则结果并提示；不会让页面崩溃。
+- **成本保护是近似硬上限**：按高峰价保守估算，不使用缓存折扣；只统计模型 token，不含 Netlify 等其他平台费用。Netlify 环境用 Blobs 持久化（CAS 更新），本地/测试用进程内状态；预算用尽后 AI 跳过、规则结果继续返回。
 
 ## 后续路线
 
@@ -169,4 +176,5 @@ docs/
 - [M2 语义审查与 API](docs/spec-m2.md)
 - [UI 规格](docs/spec-ui.md)
 - [RAG 与引用](docs/spec-rag.md)
+- [每日 AI 预算](docs/spec-budget.md)
 - [AI 辅助开发记录](docs/ai-workflow.md)

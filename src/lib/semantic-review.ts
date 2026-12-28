@@ -54,6 +54,17 @@ export interface SemanticIssueResult {
   messageId?: string;
 }
 
+/** DeepSeek 返回的 token 用量（只保留计费需要的字段）。 */
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export interface ReviewWithDeepSeekOptions {
+  /** 每次真正发出的模型请求后调用；即使后续解析失败，用量仍会通知。 */
+  onUsage?: (usage: TokenUsage | undefined, model: string) => void | Promise<void>;
+}
+
 // —— 错误类型 ——
 
 export type SemanticReviewErrorCode = 'missing_api_key' | 'invalid_response' | 'api_error';
@@ -164,9 +175,24 @@ const REQUEST_TIMEOUT_MS = 30_000;
 
 interface DeepSeekResponse {
   choices?: { message?: { content?: string } }[];
+  usage?: unknown;
 }
 
-async function callDeepSeek(apiKey: string, body: Record<string, unknown>): Promise<string> {
+interface DeepSeekCallResult {
+  content: string;
+  usage: TokenUsage | undefined;
+}
+
+function normalizeUsage(raw: unknown): TokenUsage | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const value = raw as { prompt_tokens?: unknown; completion_tokens?: unknown };
+  if (typeof value.prompt_tokens !== 'number' || typeof value.completion_tokens !== 'number') {
+    return undefined;
+  }
+  return { promptTokens: value.prompt_tokens, completionTokens: value.completion_tokens };
+}
+
+async function callDeepSeek(apiKey: string, body: Record<string, unknown>): Promise<DeepSeekCallResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
@@ -196,7 +222,10 @@ async function callDeepSeek(apiKey: string, body: Record<string, unknown>): Prom
   } catch {
     throw new SemanticReviewError('invalid_response', 'DeepSeek 返回不是合法 JSON');
   }
-  return data?.choices?.[0]?.message?.content ?? '';
+  return {
+    content: data?.choices?.[0]?.message?.content ?? '',
+    usage: normalizeUsage(data?.usage),
+  };
 }
 
 function mapReferences(
@@ -233,7 +262,10 @@ function postProcess(
     .slice(0, 10);
 }
 
-export async function reviewWithDeepSeek(messages: UIMessage[]): Promise<SemanticIssueResult[]> {
+export async function reviewWithDeepSeek(
+  messages: UIMessage[],
+  options: ReviewWithDeepSeekOptions = {},
+): Promise<SemanticIssueResult[]> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) {
     throw new SemanticReviewError('missing_api_key', '缺少 DEEPSEEK_API_KEY');
@@ -256,7 +288,15 @@ export async function reviewWithDeepSeek(messages: UIMessage[]): Promise<Semanti
   };
 
   const attempt = async () => {
-    const content = await callDeepSeek(apiKey, body);
+    const { content, usage } = await callDeepSeek(apiKey, body);
+    if (options.onUsage) {
+      try {
+        await options.onUsage(usage, model);
+      } catch {
+        // 计费记录失败不应该丢掉已经返回的审查结果。
+        console.error('[semantic-review] usage callback failed');
+      }
+    }
     return postProcess(parseSemanticReview(content), messages, allowedReferenceIds);
   };
 

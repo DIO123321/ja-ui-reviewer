@@ -6,11 +6,14 @@ import {
   SemanticReviewError,
 } from './semantic-review';
 
-function mockFetchResponse(content: string, status = 200): Response {
+function mockFetchResponse(content: string, status = 200, usage?: unknown): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    json: async () => ({ choices: [{ message: { content } }] }),
+    json: async () => ({
+      choices: [{ message: { content } }],
+      ...(usage === undefined ? {} : { usage }),
+    }),
   } as unknown as Response;
 }
 
@@ -174,6 +177,21 @@ describe('reviewWithDeepSeek', () => {
     );
     const issues = await reviewWithDeepSeek([{ source: '保存' }]);
     expect(issues[0].references).toBeUndefined();
+  });
+
+  it('通过 onUsage 返回 token 用量和模型', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockFetchResponse(JSON.stringify({ issues: [] }), 200, {
+        prompt_tokens: 100,
+        completion_tokens: 20,
+      }),
+    );
+    const onUsage = vi.fn();
+    await reviewWithDeepSeek([{ source: '保存' }], { onUsage });
+    expect(onUsage).toHaveBeenCalledWith(
+      { promptTokens: 100, completionTokens: 20 },
+      'deepseek-flash',
+    );
   });
 
   it('本次未检索到的既有 id 也被过滤', async () => {

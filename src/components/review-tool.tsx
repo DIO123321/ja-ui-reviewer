@@ -11,6 +11,15 @@ interface ReviewResponse {
   aiIssues: SemanticIssueResult[];
   aiStatus: AiStatus;
   aiMessage?: string;
+  aiBudget?: {
+    date: string;
+    limitCny: number;
+    spentCny: number;
+    remainingCny: number;
+    calls: number;
+    exhausted: boolean;
+    storage: "netlify" | "memory";
+  };
 }
 
 interface IssueDisplay {
@@ -363,6 +372,12 @@ export default function ReviewTool() {
                     规则 {result.ruleIssues.length} · AI{" "}
                     {result.aiStatus === "ok" ? result.aiIssues.length : "未执行"}
                   </span>
+                  {result.aiBudget ? (
+                    <span className="text-xs text-ink-soft">
+                      · AI 预算 ¥{result.aiBudget.spentCny.toFixed(3)} / ¥
+                      {result.aiBudget.limitCny.toFixed(2)}
+                    </span>
+                  ) : null}
                 </div>
 
                 {noIssues ? (
@@ -383,7 +398,7 @@ export default function ReviewTool() {
         </section>
       </div>
       <footer className="mt-8 text-center text-xs text-ink-soft">
-        参考规范为本项目内部风格指南，AI 结果仅供参考，请人工复核。
+        参考规范为本项目内部风格指南，AI 结果仅供参考，请人工复核。AI 每日预算上限 ¥1。
       </footer>
     </main>
   );

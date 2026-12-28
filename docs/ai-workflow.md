@@ -44,7 +44,11 @@
 
 这个案例说明：**评测不只测模型，也会反过来检出错的知识库。**
 
-### 7. DeepSeek thinking 默认开启导致空 content
+### 7. 公开演示的成本保护
+
+演示站公开后，真正的风险不是正常查看，而是 `/api/review` 被脚本反复调用。实现「每日 ¥1 AI 预算」：按 Asia/Shanghai 日期在 Netlify Blobs 记录真实 token 用量，用 CAS 更新；预算用尽或预算状态不可用时跳过 AI，只返回规则结果。本地/测试没有 Blobs 上下文时退回进程内状态。计费按 DeepSeek 高峰价保守估算，不使用缓存折扣。这个功能也提醒我：**上线一个 demo 之前，要明确谁为它的外部调用付费、上限是多少、失败时怎么降级。**
+
+### 8. DeepSeek thinking 默认开启导致空 content
 
 最小调用中 `max_tokens=50` 时返回 200 但 content 为空：`deepseek-flash` 默认开启 thinking，reasoning 先把 token 用完了。实现中显式发送 `"thinking": {"type": "disabled"}`，并保留 JSON mode。
 
@@ -75,7 +79,7 @@
 
 ## 结果
 
-- 61 个自动化测试通过；
+- 69 个自动化测试通过；
 - 30 条评测集：结构化输出 30/30、规则召回 8/8、语义类别召回 7/7、干净样例误报 0/15（单次运行，模型输出有随机性）；
 - 真实 API 调用可通过 `POST /api/review` 返回规则 + AI 两类问题与 RAG 引用；
 - 所有结论都可以在 `evals/RESULTS.md` 与测试文件中复查。
